@@ -1,4 +1,4 @@
-export class ApiError extends Error{
+export class ApiError extends Error{//Error is in-build class of JavaScript
     constructor(
         statusCode,
         message="Something Went Wrong",
