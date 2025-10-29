@@ -1,4 +1,4 @@
-import multer from 'multer';
+import multer from 'multer'; //helps to store files temporarily on server
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {

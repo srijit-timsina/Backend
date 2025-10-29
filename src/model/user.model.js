@@ -60,7 +60,7 @@ userSchema.pre("save", async function (next) {
 
 //custom method .method helps to make custom method
 
-userSchema.methods.isPasswordCorrect = async function (password){
+userSchema.methods.isPasswordCorrect = async function (password){//in arrow function this keyword doesn't work
       return await bcrypt.compare(password, this.password) 
 }
 /* 

@@ -16,7 +16,8 @@ export const uploadOnCloudinary = async (localFilePath) => {
             resource_type: "auto"
             //it means file type like jpeg, jpg, png....auto means auto detected
         })
-        console.log("File is uploaded on cloudinary", response.url);
+        // console.log("File is uploaded on cloudinary", response.url);
+        fs.unlinkSync(localFilePath) //remove the locally saved temporary file after successful upload
         return response
 
     }

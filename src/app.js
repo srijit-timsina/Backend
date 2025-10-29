@@ -15,7 +15,7 @@ app.use(express.urlencoded({
     limit:"16kb"
 })); //to getting data from form submit or from url encoded data
 app.use(express.static("public")) //to serve static files like images ,css ,js OR other files from public folder
-app.use(express.json({limit:"16kb"})); //to parse json data from request body
+app.use(express.json()); //to parse json data from request body
 
 
 //routes
