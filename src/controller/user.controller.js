@@ -3,7 +3,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { User } from "../model/user.model.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import { ApiResponse } from "../utils/ApiResponse.js";
-
+import jwt from "jsonwebtoken"
 const generateAccessTokenAndRefreshToken = async (userId) => {
     try {
         const user = await User.findById(userId);
@@ -16,6 +16,7 @@ const generateAccessTokenAndRefreshToken = async (userId) => {
         return { accessToken, refreshToken }
 
     } catch (error) {
+        console.error("Error generating tokens:", error);
         throw new ApiError(500, "Something Went Wrong While Generating Token")
 
     }
@@ -100,8 +101,9 @@ export const loginUser = asyncHandler(async (req, res) => {
     //send cookie
 
     const { username, password, email } = req.body;
+    console.log("Login data:", { username, email });
 
-    if (!username || !email) {
+    if (!(username || email)) { //if both are not present
         throw new ApiError(400, "Username or Password is required!!")
     }
 
@@ -129,7 +131,7 @@ export const loginUser = asyncHandler(async (req, res) => {
 
     const options = {
         httpOnly: true,
-        secure: true // By default cookies can be modified from frontend, by using httpOnly and secure true, cookies can be modified from server only
+        secure: true, // By default cookies can be modified from frontend, by using httpOnly and secure true, cookies can be modified from server only
     }
     return res
         .status(200)
@@ -158,11 +160,53 @@ export const logoutUser = asyncHandler(async (req, res) => {
     )
 
      const options = {
-        httpOnly: true,
-        secure: true // By default cookies can be modified from frontend, by using httpOnly and secure true, cookies can be modified from server only
+         httpOnly: true,
+        secure:true
     }
     return res.status(200)
     .clearCookie("accessToken",options)
     .clearCookie("refreshToken",options)
     .json(new ApiResponse(200,{},"User Logout Successfully"))
+})
+
+export const refreshAccessToken = asyncHandler(async (req,res) => {
+    const incommingRefreshToken = req.cookies.refreshToken || req.body.refreshToken // or paxi ko code mobile ko lagii
+    if (!incommingRefreshToken)
+    {
+        throw new ApiError(401,"Unauthorized Request");
+    }
+    try {
+        const decodedToken = jwt.verify(
+            incommingRefreshToken,
+            process.env.REFRESH_TOKEN_SECRET
+        )
+    
+       const user = await User.findById(decodedToken?._id);
+        if (!user)
+        {
+            throw new ApiError(401,"Invalid Refresh Token");
+        }
+        if(incommingRefreshToken !== user?.refreshToken)
+        {
+            throw new ApiError(401,"Refresh Token is Expired")
+        }
+    
+        const options ={
+            httpOnly:true,
+            secure:true
+        }
+    
+        const {accessToken, newRefreshToken} = await generateAccessTokenAndRefreshToken(user._id);
+    
+        return res
+        .status(200)
+        .cookie("accessToken",accessToken,options)
+        .cookie("refreshToken",newRefreshToken,options)
+        .json(new ApiResponse(200,{
+            accessToken,
+            refreshToken:newRefreshToken
+        },"Access token refreshed"))
+    } catch (error) {
+        throw new ApiError(401,error?.message || "Invalide Refresh Token")
+    }
 })
