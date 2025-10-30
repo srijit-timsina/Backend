@@ -1,6 +1,7 @@
 import {Router} from "express";
-import { registerUser } from "../controller/user.controller.js";
+import { loginUser, logoutUser, registerUser } from "../controller/user.controller.js";
 import {upload} from "../middleware/multer.middleware.js"
+import { verifyJWT } from "../middleware/auth.middleware.js";
 
 
 export const router = Router(); //by importing express use can use express.Router()
@@ -16,4 +17,9 @@ router.post("/register",upload.fields([
         maxCount:1
     }
 
-]),registerUser)
+]),registerUser);
+
+router.post("/login",loginUser);
+
+//secured routes
+router.post("/logout",verifyJWT,logoutUser)
