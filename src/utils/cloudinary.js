@@ -1,5 +1,5 @@
 import { v2 as cloudinary } from 'cloudinary';
-import fs from 'fs'; //unlinkSync concept from here..
+import fs from 'fs'; //unlinkSync concept from here..it is default module of nodejs
 
 
 cloudinary.config({
@@ -19,7 +19,6 @@ export const uploadOnCloudinary = async (localFilePath) => {
         // console.log("File is uploaded on cloudinary", response.url);
         fs.unlinkSync(localFilePath) //remove the locally saved temporary file after successful upload
         return response
-
     }
     catch (error) {
         fs.unlinkSync(localFilePath) //remove the locally saved temporary file as the upload operation got failed..

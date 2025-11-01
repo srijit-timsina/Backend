@@ -3,10 +3,13 @@ import { loginUser, logoutUser, registerUser } from "../controller/user.controll
 import {upload} from "../middleware/multer.middleware.js"
 import { verifyJWT } from "../middleware/auth.middleware.js";
 import {refreshAccessToken} from "../controller/user.controller.js"
+
+
+
 export const router = Router(); //by importing express use can use express.Router()
 
 
-router.post("/register",upload.fields([
+router.post("/register",upload.fields([ //upload comes from multer middleware
     {
         name:"avatar",
         maxCount:1

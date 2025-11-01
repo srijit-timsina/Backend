@@ -7,11 +7,11 @@ import jwt from "jsonwebtoken"
 const generateAccessTokenAndRefreshToken = async (userId) => {
     try {
         const user = await User.findById(userId);
-        const accessToken = user.generateAccessToken();
+        const accessToken = user.generateAccessToken(); //user. used because generateAccessToken is custom method of userSchema
         const refreshToken = user.generateRefreshToken();
 
         user.refreshToken = refreshToken;
-        await user.save({ validateBeforeSave: false });
+        await user.save({ validateBeforeSave: false }); // to avoid running all validators again
 
         return { accessToken, refreshToken }
 
@@ -73,11 +73,11 @@ export const registerUser = asyncHandler(async (req, res) => {
 
     const user = await User.create({
         fullname,
-        avatar: avatar.url,
+        avatar: avatar.url,//cloudinary return url property
         coverImage: coverImage?.url || "",
         email,
         password,
-        username: username.toLowerCase()
+        username: username.toLowerCase() //to avoid case sensitivity issues
     })
 
     const createdUser = await User.findById(user._id).select(
@@ -117,7 +117,7 @@ export const loginUser = asyncHandler(async (req, res) => {
         throw new ApiError(404, "User doesn't exist");
     }
 
-    const isPasswordValide = await user.isPasswordCorrect(password);
+    const isPasswordValide = await user.isPasswordCorrect(password);//user. used because isPasswordCorrect is custom method of userSchema
 
     if (!isPasswordValide) {
         throw new ApiError(401, "Invalide user credentials");
@@ -155,14 +155,14 @@ export const logoutUser = asyncHandler(async (req, res) => {
         }
     },
         {
-            new: true
+            new: true //true means updated document return garne.
         }
     )
 
      const options = {
          httpOnly: true,
         secure:true
-    }
+    } // By default cookies can be modified from frontend, by using httpOnly and secure true, cookies can be modified from server only
     return res.status(200)
     .clearCookie("accessToken",options)
     .clearCookie("refreshToken",options)
@@ -196,7 +196,7 @@ export const refreshAccessToken = asyncHandler(async (req,res) => {
             secure:true
         }
     
-        const {accessToken, newRefreshToken} = await generateAccessTokenAndRefreshToken(user._id);
+        const {accessToken, newRefreshToken} = await generateAccessTokenAndRefreshToken(user._id); 
     
         return res
         .status(200)
@@ -209,4 +209,4 @@ export const refreshAccessToken = asyncHandler(async (req,res) => {
     } catch (error) {
         throw new ApiError(401,error?.message || "Invalide Refresh Token")
     }
-})
+}) 

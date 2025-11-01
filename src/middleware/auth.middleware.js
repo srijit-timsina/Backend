@@ -7,13 +7,13 @@ export const verifyJWT = asyncHandler(async(req,_,next)=>{
      const token = req.cookies?.accessToken  || req.header("Authorization")?.replace("Bearer ",""); // || for mobile app
      // ? means optional chaining which checks if cookies is present or not before accessing accessToken property
     
-     console.log("🔑 Extracted Token:", token);
+    //  console.log("🔑 Extracted Token:", token);
      if (!token) {
          throw new ApiError(401, "Unauthorized request");
      }
  
      const decodedToken = jwt.verify(token ,process.env.ACCESS_TOKEN_SECRET);
- console.log("✅ Token decoded:", decodedToken);
+     // console.log("✅ Token decoded:", decodedToken);
 
 
      const user = await User.findById(decodedToken?._id).select(
@@ -21,10 +21,10 @@ export const verifyJWT = asyncHandler(async(req,_,next)=>{
      );
  
      if(!user){
-         console.log("❌ User not found for token ID:", decodedToken?._id);
+        //  console.log("❌ User not found for token ID:", decodedToken?._id);
          throw new ApiError(401,"Invalid Access Token");
      }
-     req.user = user;
+     req.user = user; //attach user info to req object so that next middlewares or controllers can access it
      next();
    } catch (error) {
     throw new ApiError(401,error?.message || "Invalid Access Token");
