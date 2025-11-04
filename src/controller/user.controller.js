@@ -4,6 +4,7 @@ import { User } from "../model/user.model.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import { ApiResponse } from "../utils/ApiResponse.js";
 import jwt from "jsonwebtoken"
+import mongoose from "mongoose";
 const generateAccessTokenAndRefreshToken = async (userId) => {
     try {
         const user = await User.findById(userId);
@@ -315,4 +316,123 @@ export const updateCoverImage = asyncHandler(async (req,res) => {
     return res
     .status(200)
     .json(new ApiResponse(200,user,"Updated successfully"));
+});
+
+export const getUserChannelProfile = asyncHandler(async (req,res) => {
+    const {username} = req.params;
+
+    if(!username?.trim()){
+        throw new ApiError(400,"username is missing");
+    }
+//pipeline
+   const channel= await User.aggregate([
+        {
+            $match:{
+                username:username?.toLowerCase() // it finds username from User-->users collection
+            }
+        },
+        {
+            $lookup:{// it brings data from another collection
+                from:"subscriptions",  //Subscription--->subscriptions because in mongoDB database model changes into plural form
+                localField:"_id",
+                foreignField:"channel",
+                as:"subscribers"
+            }
+        },
+        {
+            $lookup:{
+                from:"subscriptions",
+                localField:"_id",
+                foreignField:"subscriber",
+                as:"subscribedTO"
+            }
+        },
+        {
+            $addFields:{ // to add new fields in users collection
+                subscribersCount:{ 
+                    $size:"$subscribers"
+                },
+                channelsSubscribedTOCount:{
+                    $size:"$subscribedTO"
+                },
+                isSubscribed:{
+                    $cond:{ //conditional statement
+                        if: {$in: [req.user?._id, "$subscribers.subscriber"]},// $in checks if first value is present in array or not. Here we are checking if current logged in user id is present in subscribers array or not..//$in check present or not
+                        then:true,
+                        else:false
+                    }
+                }
+            }
+        },
+        {
+            $project:{ // $project is used to include or exclude fields from the result set. Below field are included
+                fullname:1,
+                username:1,
+                subscribersCount:1,
+                channelsSubscribedTOCount:1,
+                isSubscribed:1,
+                avatar:1,
+                coverImage:1,
+                email:1
+            }
+        }
+    ])
+
+    if (!channel?.length){
+        throw new ApiError(404,"Channel doesnot exists");
+    }
+
+    return res
+    .status(200)
+    .json(new ApiResponse(200, channel[0],"User channel fetched successfully"));
+});
+
+export const getWatchHistory = asyncHandler(async (req,res) => {
+    const user = await User.aggregate([
+        {
+            $match:{
+                _id: new mongoose.Types.ObjectId(req.user._id)
+            }
+        },
+        {
+            $lookup:{
+                from:"videos",
+                localField:"watchHistroy",
+                foreignField:"_id",
+                as:"watchHistory",
+                pipeline:[
+                    {//nested pipeline
+                        $lookup:{
+                            from:"users",
+                            localField:"owner",
+                            foreignField:"_id",
+                            as:"owner",
+                            pipeline:[
+                                {
+                                    $project:{
+                                        fullname:1,
+                                        username:1,
+                                        avatar:1
+                                    }
+                                },
+                                {
+                                    $addFields:{
+                                        owner:{
+                                            $first:"$owner" //first value of an array
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+    ]);
+
+    return res
+    .status(200)
+    .json(
+        new ApiResponse(200,user[0].watchHistory,"Watch history fetched successfully")
+    )
 })
